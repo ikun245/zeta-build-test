@@ -49,6 +49,11 @@ func run() error {
 			return fmt.Errorf("GitHub configuration: %w", err)
 		}
 		settings.GitHub, settings.GitHubRef, settings.BuildStore = client, ref, db
+		settings.DistributionURL = os.Getenv("DISTRIBUTION_URL")
+		settings.DistributionKey = base64.StdEncoding.EncodeToString(ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey))
+		if settings.DistributionURL == "" {
+			return errors.New("DISTRIBUTION_URL is required when GitHub builds are configured")
+		}
 	}
 	router, err := api.New(db, settings)
 	if err != nil {

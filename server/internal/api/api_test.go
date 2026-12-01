@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -80,6 +81,7 @@ func TestBuildLifecycle(t *testing.T) {
 	router, err := New(db, Settings{
 		Username: "admin", PasswordHash: hash, JWTSecret: bytes.Repeat([]byte{7}, 32), SigningKey: key,
 		BuildStore: records, GitHub: github, GitHubRef: "main",
+		DistributionURL: "https://dist.example", DistributionKey: base64.StdEncoding.EncodeToString(make([]byte, 32)),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -116,6 +118,9 @@ func TestBuildLifecycle(t *testing.T) {
 	rec := request("POST", path, auth.Token, gin.H{"platform": "android"})
 	if rec.Code != http.StatusCreated || github.workflow != "android.yml" || github.input.AppURL != "https://enabled.example" || len(records.records) != 1 || *records.records[0].RunID != 42 {
 		t.Fatalf("dispatch: %d %s %+v", rec.Code, rec.Body, github)
+	}
+	if github.input.ConfigURL != "https://dist.example" || github.input.ConfigPublicKey == "" {
+		t.Fatalf("distribution configuration not forwarded: %+v", github.input)
 	}
 	rec = request("GET", path+"/1", auth.Token, nil)
 	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte(`"conclusion":"success"`)) {

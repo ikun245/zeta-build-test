@@ -3,6 +3,8 @@ package builds
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,9 +47,11 @@ type Access struct {
 }
 
 type BuildInputs struct {
-	AppID   string
-	AppName string
-	AppURL  string
+	AppID           string
+	AppName         string
+	AppURL          string
+	ConfigURL       string
+	ConfigPublicKey string
 }
 
 func NewGitHub(owner, repo, token string) (*GitHub, error) {
@@ -156,12 +160,16 @@ func (g *GitHub) Dispatch(ctx context.Context, workflow, ref string, input Build
 			return 0, errors.New("invalid app URL port")
 		}
 	}
+	if err := validateConfig(input.ConfigURL, input.ConfigPublicKey); err != nil {
+		return 0, err
+	}
 	body := struct {
 		Ref              string            `json:"ref"`
 		Inputs           map[string]string `json:"inputs"`
 		ReturnRunDetails bool              `json:"return_run_details"`
 	}{Ref: ref, Inputs: map[string]string{
 		"app_id": input.AppID, "app_name": input.AppName, "app_url": input.AppURL,
+		"config_url": input.ConfigURL, "config_public_key": input.ConfigPublicKey,
 	}, ReturnRunDetails: true}
 	var result struct {
 		ID int64 `json:"workflow_run_id"`
@@ -174,6 +182,23 @@ func (g *GitHub) Dispatch(ctx context.Context, workflow, ref string, input Build
 		return 0, errors.New("GitHub did not return a workflow run ID")
 	}
 	return result.ID, nil
+}
+
+func validateConfig(configURL, publicKey string) error {
+	if configURL == "" || publicKey == "" {
+		return errors.New("distribution URL and public key are required")
+	}
+	u, err := url.Parse(configURL)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil ||
+		u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") ||
+		strings.Contains(configURL, `\`) || strings.IndexFunc(configURL, unicode.IsSpace) >= 0 {
+		return errors.New("distribution URL must be an HTTPS origin")
+	}
+	key, err := base64.StdEncoding.DecodeString(publicKey)
+	if err != nil || len(key) != ed25519.PublicKeySize {
+		return errors.New("public key must be a base64 Ed25519 key")
+	}
+	return nil
 }
 
 func (g *GitHub) GetRun(ctx context.Context, runID int64) (Run, error) {

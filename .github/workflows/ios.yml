@@ -12,7 +12,15 @@ on:
         required: true
         type: string
       app_url:
-        description: HTTPS website URL
+        description: HTTPS website URL used when the distribution endpoint is unreachable
+        required: true
+        type: string
+      config_url:
+        description: Distribution endpoint base URL, for example https://dist.example.com
+        required: true
+        type: string
+      config_public_key:
+        description: Base64 Ed25519 public key that signs the domain configuration
         required: true
         type: string
 
@@ -26,6 +34,8 @@ jobs:
       APP_ID: ${{ inputs.app_id }}
       APP_NAME: ${{ inputs.app_name }}
       APP_URL: ${{ inputs.app_url }}
+      CONFIG_URL: ${{ inputs.config_url }}
+      CONFIG_PUBLIC_KEY: ${{ inputs.config_public_key }}
     steps:
       - uses: actions/checkout@v4
       - name: Prepare app configuration

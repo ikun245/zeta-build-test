@@ -38,16 +38,15 @@ def main():
             raise ValueError(f"{label} must be a valid HTTPS URL without credentials or whitespace")
 
     check_url(url, "APP_URL")
-    if bool(config_url) != bool(public_key):
-        raise ValueError("CONFIG_URL and CONFIG_PUBLIC_KEY must be supplied together")
-    if config_url:
-        check_url(config_url, "CONFIG_URL")
-        try:
-            decoded = base64.b64decode(public_key, validate=True)
-        except (ValueError, binascii.Error) as exc:
-            raise ValueError("CONFIG_PUBLIC_KEY must be a base64-encoded 32-byte Ed25519 key") from exc
-        if len(decoded) != 32:
-            raise ValueError("CONFIG_PUBLIC_KEY must be a base64-encoded 32-byte Ed25519 key")
+    if not config_url or not public_key:
+        raise ValueError("CONFIG_URL and CONFIG_PUBLIC_KEY are required")
+    check_url(config_url, "CONFIG_URL")
+    try:
+        decoded = base64.b64decode(public_key, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise ValueError("CONFIG_PUBLIC_KEY must be a base64-encoded 32-byte Ed25519 key") from exc
+    if len(decoded) != 32:
+        raise ValueError("CONFIG_PUBLIC_KEY must be a base64-encoded 32-byte Ed25519 key")
 
     if sys.argv[1] == "android":
         def android_string(value):

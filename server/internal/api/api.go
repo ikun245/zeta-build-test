@@ -23,13 +23,15 @@ import (
 )
 
 type Settings struct {
-	Username     string
-	PasswordHash []byte
-	JWTSecret    []byte
-	SigningKey   ed25519.PrivateKey
-	BuildStore   store.BuildStore
-	GitHub       GitHub
-	GitHubRef    string
+	Username        string
+	PasswordHash    []byte
+	JWTSecret       []byte
+	SigningKey      ed25519.PrivateKey
+	BuildStore      store.BuildStore
+	GitHub          GitHub
+	GitHubRef       string
+	DistributionURL string
+	DistributionKey string
 }
 
 type GitHub interface {
@@ -87,7 +89,7 @@ func New(s store.Store, settings Settings) (*gin.Engine, error) {
 		return nil, errors.New("invalid administrator bcrypt hash")
 	}
 	if (settings.GitHub == nil) != (settings.BuildStore == nil) ||
-		(settings.GitHub != nil && settings.GitHubRef == "") {
+		(settings.GitHub != nil && (settings.GitHubRef == "" || settings.DistributionURL == "" || settings.DistributionKey == "")) {
 		return nil, errors.New("incomplete GitHub build configuration")
 	}
 	a := &API{store: s, settings: settings}
@@ -350,6 +352,7 @@ func (a *API) createBuild(c *gin.Context) {
 	}
 	runID, err := a.settings.GitHub.Dispatch(c.Request.Context(), body.Platform+".yml", a.settings.GitHubRef, builds.BuildInputs{
 		AppID: app.ID, AppName: app.Name, AppURL: domains[0],
+		ConfigURL: a.settings.DistributionURL, ConfigPublicKey: a.settings.DistributionKey,
 	})
 	if err != nil {
 		log.Printf("GitHub build dispatch record %d: %v", record.ID, err)

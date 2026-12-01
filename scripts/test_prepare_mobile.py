@@ -21,6 +21,8 @@ class PrepareMobileTests(unittest.TestCase):
             "APP_ID": "com.example.app",
             "APP_NAME": "Alice's & Example",
             "APP_URL": "https://example.com/path?a=1&b=2",
+            "CONFIG_URL": "https://config.example",
+            "CONFIG_PUBLIC_KEY": base64.b64encode(bytes(32)).decode(),
         }
 
     def prepare(self, platform, env):
@@ -51,16 +53,17 @@ class PrepareMobileTests(unittest.TestCase):
                     self.prepare("android", {**self.env, key: value})
 
     def test_signed_configuration(self):
-        settings = {**self.env, "CONFIG_URL": "https://config.example/app", "CONFIG_PUBLIC_KEY": base64.b64encode(bytes(32)).decode()}
+        settings = self.env
         self.prepare("ios", settings)
         with (self.root / "ios" / "ZetaShell" / "Info.plist").open("rb") as file:
             info = plistlib.load(file)
         self.assertEqual(info["ZetaConfigURL"], settings["CONFIG_URL"])
         self.assertEqual(info["ZetaPublicKey"], settings["CONFIG_PUBLIC_KEY"])
         for invalid in (
-            {**self.env, "CONFIG_URL": "https://config.example"},
+            {**self.env, "CONFIG_URL": ""},
             {**settings, "CONFIG_PUBLIC_KEY": "invalid"},
             {**settings, "CONFIG_URL": "http://config.example"},
+            {**settings, "CONFIG_PUBLIC_KEY": base64.b64encode(bytes(31)).decode()},
         ):
             with self.assertRaises(ValueError):
                 self.prepare("android", invalid)

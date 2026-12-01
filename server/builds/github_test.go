@@ -2,6 +2,7 @@ package builds
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -24,7 +25,7 @@ func TestDispatchAndGetRun(t *testing.T) {
 				Inputs           map[string]string `json:"inputs"`
 				ReturnRunDetails bool              `json:"return_run_details"`
 			}
-			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Ref != "main" || body.Inputs["app_id"] != "com.example.app" || body.Inputs["app_name"] != "Example" || body.Inputs["app_url"] != "https://example.com" || !body.ReturnRunDetails {
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Ref != "main" || body.Inputs["app_id"] != "com.example.app" || body.Inputs["app_name"] != "Example" || body.Inputs["app_url"] != "https://example.com" || body.Inputs["config_url"] != "https://dist.example" || body.Inputs["config_public_key"] == "" || !body.ReturnRunDetails {
 				t.Errorf("unexpected dispatch body: %+v, %v", body, err)
 			}
 			_, _ = w.Write([]byte(`{"workflow_run_id":42}`))
@@ -40,7 +41,8 @@ func TestDispatchAndGetRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.baseURL = server.URL
-	id, err := client.Dispatch(context.Background(), "android.yml", "main", BuildInputs{AppID: "com.example.app", AppName: "Example", AppURL: "https://example.com"})
+	id, err := client.Dispatch(context.Background(), "android.yml", "main", BuildInputs{AppID: "com.example.app", AppName: "Example", AppURL: "https://example.com",
+		ConfigURL: "https://dist.example", ConfigPublicKey: base64.StdEncoding.EncodeToString(make([]byte, 32))})
 	if err != nil || id != 42 {
 		t.Fatalf("dispatch: id=%d err=%v", id, err)
 	}
@@ -60,13 +62,18 @@ func TestDispatchRejectsInvalidInputAndErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.baseURL = server.URL
-	input := BuildInputs{AppID: "com.example.app", AppName: "Example", AppURL: "https://example.com"}
+	input := BuildInputs{AppID: "com.example.app", AppName: "Example", AppURL: "https://example.com",
+		ConfigURL: "https://dist.example", ConfigPublicKey: base64.StdEncoding.EncodeToString(make([]byte, 32))}
 	for _, invalid := range []BuildInputs{
-		{AppID: "bad", AppName: input.AppName, AppURL: input.AppURL},
-		{AppID: input.AppID, AppName: " ", AppURL: input.AppURL},
-		{AppID: input.AppID, AppName: strings.Repeat("a", 81), AppURL: input.AppURL},
-		{AppID: input.AppID, AppName: input.AppName, AppURL: "http://example.com"},
-		{AppID: input.AppID, AppName: input.AppName, AppURL: "https://example.com:99999"},
+		{AppID: "bad", AppName: input.AppName, AppURL: input.AppURL, ConfigURL: input.ConfigURL, ConfigPublicKey: input.ConfigPublicKey},
+		{AppID: input.AppID, AppName: " ", AppURL: input.AppURL, ConfigURL: input.ConfigURL, ConfigPublicKey: input.ConfigPublicKey},
+		{AppID: input.AppID, AppName: strings.Repeat("a", 81), AppURL: input.AppURL, ConfigURL: input.ConfigURL, ConfigPublicKey: input.ConfigPublicKey},
+		{AppID: input.AppID, AppName: input.AppName, AppURL: "http://example.com", ConfigURL: input.ConfigURL, ConfigPublicKey: input.ConfigPublicKey},
+		{AppID: input.AppID, AppName: input.AppName, AppURL: "https://example.com:99999", ConfigURL: input.ConfigURL, ConfigPublicKey: input.ConfigPublicKey},
+		{AppID: input.AppID, AppName: input.AppName, AppURL: input.AppURL, ConfigURL: "http://dist.example", ConfigPublicKey: input.ConfigPublicKey},
+		{AppID: input.AppID, AppName: input.AppName, AppURL: input.AppURL, ConfigURL: "https://dist.example/path", ConfigPublicKey: input.ConfigPublicKey},
+		{AppID: input.AppID, AppName: input.AppName, AppURL: input.AppURL, ConfigURL: input.ConfigURL, ConfigPublicKey: "bad"},
+		{AppID: input.AppID, AppName: input.AppName, AppURL: input.AppURL, ConfigURL: input.ConfigURL, ConfigPublicKey: base64.StdEncoding.EncodeToString(make([]byte, 31))},
 	} {
 		if _, err := client.Dispatch(context.Background(), "android.yml", "main", invalid); err == nil || strings.Contains(err.Error(), "403") {
 			t.Fatalf("invalid input reached GitHub: %+v, %v", invalid, err)

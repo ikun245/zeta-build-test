@@ -12,3 +12,4 @@
 *.keystore
 /admin/node_modules/
 /admin/dist/
+/.artifacts/

@@ -1,0 +1,14 @@
+/android/.gradle/
+/android/**/build/
+/android/app/src/main/res/values/generated.xml
+/ios/ZetaShell/Info.plist
+/ios/build/
+/server/builds/token.txt.bak
+.env
+.env.*
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+/admin/node_modules/
+/admin/dist/

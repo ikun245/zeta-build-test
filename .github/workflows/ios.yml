@@ -1,0 +1,50 @@
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: Reverse-domain bundle identifier
+        required: true
+        type: string
+      app_name:
+        description: Display name
+        required: true
+        type: string
+      app_url:
+        description: HTTPS website URL
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      APP_ID: ${{ inputs.app_id }}
+      APP_NAME: ${{ inputs.app_name }}
+      APP_URL: ${{ inputs.app_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare app configuration
+        run: python3 scripts/prepare_mobile.py ios
+      - name: Build unsigned application
+        run: |
+          xcodebuild -project ios/ZetaShell.xcodeproj -scheme ZetaShell \
+            -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            "PRODUCT_BUNDLE_IDENTIFIER=$APP_ID" CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/ZetaShell.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          ditto -c -k --keepParent Payload ZetaShell-unsigned.ipa
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: ${{ runner.temp }}/ipa/ZetaShell-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

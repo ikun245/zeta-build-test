@@ -17,7 +17,10 @@ final class ConfigurationRepository {
         let version: Int
     }
 
-    private var appID: String { Bundle.main.bundleIdentifier ?? "" }
+    // 自签包的 Bundle ID 由用户证书决定，配置按构建时写入的 ZetaAppId 查询。
+    private var appID: String {
+        Bundle.main.object(forInfoDictionaryKey: "ZetaAppId") as? String ?? Bundle.main.bundleIdentifier ?? ""
+    }
     private var baseURL: String { Bundle.main.object(forInfoDictionaryKey: "ZetaConfigURL") as? String ?? "" }
     private var publicKey: Data {
         let text = Bundle.main.object(forInfoDictionaryKey: "ZetaPublicKey") as? String ?? ""

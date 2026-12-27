@@ -37,7 +37,7 @@ jobs:
       CONFIG_URL: ${{ inputs.config_url }}
       CONFIG_PUBLIC_KEY: ${{ inputs.config_public_key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Prepare app configuration
         run: python3 scripts/prepare_mobile.py ios
       - name: Build for simulator
@@ -62,7 +62,7 @@ jobs:
           xcrun simctl spawn "$UDID" launchctl list | grep "$APP_ID"
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-simulator-screenshots
           path: ${{ runner.temp }}/shots

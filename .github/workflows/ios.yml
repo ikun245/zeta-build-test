@@ -37,7 +37,7 @@ jobs:
       CONFIG_URL: ${{ inputs.config_url }}
       CONFIG_PUBLIC_KEY: ${{ inputs.config_public_key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Prepare app configuration
         run: python3 scripts/prepare_mobile.py ios
       - name: Build unsigned application
@@ -52,7 +52,7 @@ jobs:
           cd "$RUNNER_TEMP/ipa"
           ditto -c -k --keepParent Payload ZetaShell-unsigned.ipa
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-unsigned-ipa
           path: ${{ runner.temp }}/ipa/ZetaShell-unsigned.ipa

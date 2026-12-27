@@ -76,6 +76,7 @@ def main():
             "CFBundleVersion": "1",
             "LSRequiresIPhoneOS": True,
             "UILaunchScreen": {},
+            "ZetaAppId": app_id,
             "ZetaWebURL": url,
             "ZetaConfigURL": config_url,
             "ZetaPublicKey": public_key,

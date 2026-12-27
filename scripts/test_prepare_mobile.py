@@ -44,6 +44,7 @@ class PrepareMobileTests(unittest.TestCase):
             info = plistlib.load(file)
         self.assertEqual(info["CFBundleDisplayName"], self.env["APP_NAME"])
         self.assertEqual(info["ZetaWebURL"], self.env["APP_URL"])
+        self.assertEqual(info["ZetaAppId"], self.env["APP_ID"])
 
     def test_invalid_configuration_rejected(self):
         for key, value in (("APP_ID", "../wrong"), ("APP_NAME", ""), ("APP_URL", "http://example.com"),

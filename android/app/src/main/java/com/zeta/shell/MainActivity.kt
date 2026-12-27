@@ -3,11 +3,17 @@ package com.zeta.shell
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -28,13 +34,46 @@ class MainActivity : Activity() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.webViewClient = Client()
-        setContentView(webView)
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Color.WHITE)
+        root.addView(webView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(root)
+        applyFullScreen(root)
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             start()
         } else {
             loaded = true
             currentOrigin = webView.url?.let(DomainSelection::originOf)
         }
+    }
+
+    // 内容铺满全屏；仅在状态栏/刘海和三键导航栏处留出空白，避免网页被遮挡。
+    private fun applyFullScreen(root: View) {
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.setSystemBarsAppearance(
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+            )
+            root.setOnApplyWindowInsetsListener { view, insets ->
+                val top = insets.getInsets(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout())
+                val bottom = insets.getInsets(WindowInsets.Type.tappableElement())
+                view.setPadding(top.left, top.top, top.right, bottom.bottom)
+                WindowInsets.CONSUMED
+            }
+        } else {
+            var flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            if (Build.VERSION.SDK_INT >= 23) flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            window.decorView.systemUiVisibility = flags
+            @Suppress("DEPRECATION")
+            root.setOnApplyWindowInsetsListener { view, insets ->
+                view.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, 0)
+                insets
+            }
+        }
+        root.requestApplyInsets()
     }
 
     private fun start() {

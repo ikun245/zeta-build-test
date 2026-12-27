@@ -1,0 +1,70 @@
+name: iOS simulator smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: Reverse-domain bundle identifier
+        required: true
+        type: string
+      app_name:
+        description: Display name
+        required: true
+        type: string
+      app_url:
+        description: HTTPS website URL used when the distribution endpoint is unreachable
+        required: true
+        type: string
+      config_url:
+        description: Distribution endpoint base URL, for example https://dist.example.com
+        required: true
+        type: string
+      config_public_key:
+        description: Base64 Ed25519 public key that signs the domain configuration
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: macos-latest
+    env:
+      APP_ID: ${{ inputs.app_id }}
+      APP_NAME: ${{ inputs.app_name }}
+      APP_URL: ${{ inputs.app_url }}
+      CONFIG_URL: ${{ inputs.config_url }}
+      CONFIG_PUBLIC_KEY: ${{ inputs.config_public_key }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare app configuration
+        run: python3 scripts/prepare_mobile.py ios
+      - name: Build for simulator
+        run: |
+          xcodebuild -project ios/ZetaShell.xcodeproj -scheme ZetaShell \
+            -configuration Debug -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            "PRODUCT_BUNDLE_IDENTIFIER=$APP_ID" CODE_SIGNING_ALLOWED=NO build
+      - name: Boot simulator, install and launch
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[A-F0-9]{8}-([A-F0-9]{4}-){3}[A-F0-9]{12}')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/ZetaShell.app"
+          xcrun simctl launch "$UDID" "$APP_ID"
+          mkdir -p "$RUNNER_TEMP/shots"
+          sleep 20
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/after-20s.png"
+          sleep 20
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/after-40s.png"
+          # 应用仍在运行才算启动成功
+          xcrun simctl spawn "$UDID" launchctl list | grep "$APP_ID"
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn
+          retention-days: 7

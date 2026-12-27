@@ -46,6 +46,41 @@ class PrepareMobileTests(unittest.TestCase):
         self.assertEqual(info["ZetaWebURL"], self.env["APP_URL"])
         self.assertEqual(info["ZetaAppId"], self.env["APP_ID"])
 
+    def make_icon(self, size, color=(200, 30, 30, 255)):
+        from PIL import Image
+        path = self.root / "icon.png"
+        Image.new("RGBA", (size, size), color).save(path)
+        return path
+
+    def test_android_icon_generated(self):
+        from PIL import Image
+        icon = self.make_icon(1024)
+        self.prepare("android", {**self.env, "ICON_FILE": str(icon)})
+        base = self.root / "android" / "app" / "src" / "main" / "res"
+        for density, size in prepare_mobile.ANDROID_ICON_SIZES.items():
+            with Image.open(base / f"mipmap-{density}" / "ic_launcher.png") as generated:
+                self.assertEqual(generated.size, (size, size))
+
+    def test_ios_icon_is_flattened_without_alpha(self):
+        from PIL import Image
+        icon = self.make_icon(1024, (0, 0, 0, 0))
+        self.prepare("ios", {**self.env, "ICON_FILE": str(icon)})
+        target = self.root / "ios" / "ZetaShell" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png"
+        with Image.open(target) as generated:
+            self.assertEqual(generated.mode, "RGB")
+            self.assertEqual(generated.size, (1024, 1024))
+            self.assertEqual(generated.getpixel((10, 10)), (255, 255, 255))
+
+    def test_invalid_icon_rejected(self):
+        for name, size in (("small", 256),):
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    self.prepare("android", {**self.env, "ICON_FILE": str(self.make_icon(size))})
+        broken = self.root / "broken.png"
+        broken.write_bytes(b"not a png")
+        with self.assertRaises(ValueError):
+            self.prepare("android", {**self.env, "ICON_FILE": str(broken)})
+
     def test_invalid_configuration_rejected(self):
         for key, value in (("APP_ID", "../wrong"), ("APP_NAME", ""), ("APP_URL", "http://example.com"),
                            ("APP_URL", "https://user:pass@example.com"), ("APP_URL", "https://example.com:99999")):

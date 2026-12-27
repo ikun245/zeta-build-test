@@ -23,9 +23,14 @@ on:
         description: Base64 Ed25519 public key that signs the domain configuration
         required: true
         type: string
+      icon_sha256:
+        description: SHA-256 of the app icon served by the distribution endpoint (empty keeps the default icon)
+        required: false
+        default: ''
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -38,6 +43,11 @@ jobs:
       CONFIG_PUBLIC_KEY: ${{ inputs.config_public_key }}
     steps:
       - uses: actions/checkout@v6
+      - name: Fetch app icon
+        if: inputs.icon_sha256 != ''
+        env:
+          ICON_SHA256: ${{ inputs.icon_sha256 }}
+        run: bash scripts/fetch_icon.sh
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -60,3 +70,12 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          FILE="$RUNNER_TEMP/$APP_ID.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$FILE"
+          gh release create "build-${GITHUB_RUN_ID}-android" "$FILE" --prerelease --target "$GITHUB_SHA" \
+            --title "$APP_NAME (Android) #${GITHUB_RUN_ID}" --notes "Debug-signed APK for $APP_ID."

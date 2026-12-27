@@ -10,6 +10,33 @@ from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parent.parent
+ANDROID_ICON_SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+
+
+def apply_icon(platform, source):
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise ValueError("ICON_FILE requires Pillow (pip install pillow)") from exc
+    try:
+        with Image.open(source) as opened:
+            opened.load()
+            image = opened.convert("RGBA")
+    except OSError as exc:
+        raise ValueError("ICON_FILE must be a valid PNG image") from exc
+    if image.width != image.height or image.width < 512:
+        raise ValueError("ICON_FILE must be a square image of at least 512x512 pixels")
+    if platform == "android":
+        for density, size in ANDROID_ICON_SIZES.items():
+            target = ROOT / "android" / "app" / "src" / "main" / "res" / f"mipmap-{density}" / "ic_launcher.png"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            image.resize((size, size), Image.LANCZOS).save(target)
+    else:
+        flat = Image.new("RGB", image.size, (255, 255, 255))
+        flat.paste(image, mask=image.split()[3])
+        target = ROOT / "ios" / "ZetaShell" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        flat.resize((1024, 1024), Image.LANCZOS).save(target)
 
 
 def main():
@@ -83,6 +110,9 @@ def main():
         }
         with (ROOT / "ios" / "ZetaShell" / "Info.plist").open("wb") as file:
             plistlib.dump(info, file)
+    icon_file = os.environ.get("ICON_FILE", "")
+    if icon_file:
+        apply_icon(sys.argv[1], Path(icon_file))
 
 
 if __name__ == "__main__":

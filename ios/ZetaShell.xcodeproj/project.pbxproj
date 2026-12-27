@@ -12,13 +12,15 @@
 		A10000000000000000000016 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationRepository.swift; sourceTree = "<group>"; };
 		A10000000000000000000017 = {isa = PBXBuildFile; fileRef = A10000000000000000000018; };
 		A10000000000000000000018 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainSelection.swift; sourceTree = "<group>"; };
+		A10000000000000000000019 = {isa = PBXBuildFile; fileRef = A1000000000000000000001A; };
+		A1000000000000000000001A = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = ZetaShell.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 = {isa = PBXGroup; children = (A10000000000000000000005, A10000000000000000000006,); sourceTree = "<group>"; };
-		A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000014, A10000000000000000000016, A10000000000000000000018,); path = ZetaShell; sourceTree = "<group>"; };
+		A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000014, A10000000000000000000016, A10000000000000000000018, A1000000000000000000001A,); path = ZetaShell; sourceTree = "<group>"; };
 		A10000000000000000000006 = {isa = PBXGroup; children = (A10000000000000000000003,); name = Products; sourceTree = "<group>"; };
 		A10000000000000000000007 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000013, A10000000000000000000015, A10000000000000000000017,); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000008 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		A10000000000000000000009 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000009 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000019,); runOnlyForDeploymentPostprocessing = 0; };
 		A1000000000000000000000A = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000010;
@@ -46,8 +48,8 @@
 		};
 		A1000000000000000000000C = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 14.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Debug; };
 		A1000000000000000000000D = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 14.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Release; };
-		A10000000000000000000011 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ZetaShell/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.zetashell; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		A10000000000000000000012 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ZetaShell/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.zetashell; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		A10000000000000000000011 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ZetaShell/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.zetashell; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A10000000000000000000012 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ZetaShell/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.example.zetashell; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 		A1000000000000000000000F = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000C, A1000000000000000000000D,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		A10000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000011, A10000000000000000000012,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 	};

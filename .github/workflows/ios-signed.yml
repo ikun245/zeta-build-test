@@ -27,13 +27,17 @@ on:
         description: Signing job ID issued by the distribution endpoint
         required: true
         type: string
-      ticket:
-        description: One-time ticket for fetching the signing material
-        required: true
+      icon_sha256:
+        description: SHA-256 of the app icon served by the distribution endpoint (empty keeps the default icon)
+        required: false
+        default: ''
         type: string
 
+# 仓库公开后运行记录对所有人可见，所以不在输入里放任何凭据：
+# 工作流用 GitHub 签发的 OIDC 令牌向分发服务证明“我是本仓库本工作流的这次运行”。
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   build:
@@ -46,19 +50,24 @@ jobs:
       CONFIG_URL: ${{ inputs.config_url }}
       CONFIG_PUBLIC_KEY: ${{ inputs.config_public_key }}
       JOB_ID: ${{ inputs.job_id }}
-      TICKET: ${{ inputs.ticket }}
     steps:
       - uses: actions/checkout@v6
 
-      - name: Mask ticket
-        run: echo "::add-mask::$TICKET"
+      - name: Fetch app icon
+        if: inputs.icon_sha256 != ''
+        env:
+          ICON_SHA256: ${{ inputs.icon_sha256 }}
+        run: bash scripts/fetch_icon.sh
 
       - name: Fetch signing material
         id: fetch
         run: |
           set -euo pipefail
-          curl -fsS --max-time 30 -X POST "$CONFIG_URL/api/v1/sign/jobs/$JOB_ID/payload" \
-            -H 'Content-Type: application/json' -d "{\"ticket\":\"$TICKET\"}" -o "$RUNNER_TEMP/payload.json"
+          TOKEN=$(bash scripts/oidc_token.sh "$CONFIG_URL")
+          echo "::add-mask::$TOKEN"
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 4 --max-time 30 -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            "$CONFIG_URL/api/v1/sign/jobs/$JOB_ID/payload" -o "$RUNNER_TEMP/payload.json"
           python3 - <<'PY'
           import base64, json, os
           temp = os.environ["RUNNER_TEMP"]
@@ -140,6 +149,7 @@ jobs:
           cd "$RUNNER_TEMP/ipa"
           ditto -c -k --keepParent Payload ZetaShell-signed.ipa
 
+      # 已签名 IPA 内嵌描述文件（含设备 UDID），绝不发布到公开 Release，只回传给分发服务。
       - name: Return signed IPA
         run: |
           set -euo pipefail
@@ -149,10 +159,13 @@ jobs:
           with open(os.path.join(temp, "ipa", "ZetaShell-signed.ipa"), "rb") as file:
               ipa = base64.b64encode(file.read()).decode()
           with open(os.path.join(temp, "result.json"), "w") as file:
-              json.dump({"ticket": os.environ["TICKET"], "ipa": ipa}, file)
+              json.dump({"ipa": ipa}, file)
           PY
-          curl -fsS --max-time 60 -X POST "$CONFIG_URL/api/v1/sign/jobs/$JOB_ID/result" \
-            -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/result.json"
+          TOKEN=$(bash scripts/oidc_token.sh "$CONFIG_URL")
+          echo "::add-mask::$TOKEN"
+          curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/result.json" \
+            "$CONFIG_URL/api/v1/sign/jobs/$JOB_ID/result"
 
       - name: Report failure
         if: failure()
@@ -170,10 +183,13 @@ jobs:
           MESSAGE="$MESSAGE" python3 - <<'PY'
           import json, os
           with open(os.path.join(os.environ["RUNNER_TEMP"], "failure.json"), "w") as file:
-              json.dump({"ticket": os.environ["TICKET"], "error": os.environ["MESSAGE"]}, file, ensure_ascii=False)
+              json.dump({"error": os.environ["MESSAGE"]}, file, ensure_ascii=False)
           PY
-          curl -sS --max-time 30 -X POST "$CONFIG_URL/api/v1/sign/jobs/$JOB_ID/result" \
-            -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/failure.json" || true
+          TOKEN=$(bash scripts/oidc_token.sh "$CONFIG_URL") || exit 0
+          echo "::add-mask::$TOKEN"
+          curl -sS --max-time 30 -X POST -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/failure.json" \
+            "$CONFIG_URL/api/v1/sign/jobs/$JOB_ID/result" || true
 
       - name: Remove signing material
         if: always()
